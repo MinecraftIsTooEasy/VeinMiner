@@ -28,6 +28,9 @@ public abstract class WorldMixin {
 
     @Inject(method = "spawnEntityInWorld", at = @At("HEAD"), cancellable = true)
     private void veinminer$onSpawnEntityInWorld(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (!MinerInstance.isVeinMining()) {
+            return;
+        }
         if (((World) (Object) this).isRemote) {
             return;
         }
@@ -58,24 +61,7 @@ public abstract class WorldMixin {
             return;
         }
 
-        // Only intercept drops that originate from MinerInstance.mineBlock to avoid
-        // stealing normal entity spawns that happen to land on a pending position.
-        if (!calledFromMinerInstance()) {
-            return;
-        }
-
         minerServer.addEntity(entityItem);
         cir.setReturnValue(false);
-    }
-
-    private static boolean calledFromMinerInstance() {
-        StackTraceElement[] stackTrace = (new Throwable()).getStackTrace();
-        for (StackTraceElement element : stackTrace) {
-            if (MinerInstance.class.getName().equals(element.getClassName())
-                    && "mineBlock".equals(element.getMethodName())) {
-                return true;
-            }
-        }
-        return false;
     }
 }

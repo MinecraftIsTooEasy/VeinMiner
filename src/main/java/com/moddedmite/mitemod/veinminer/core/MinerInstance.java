@@ -43,6 +43,7 @@ public class MinerInstance {
     private BlockID targetBlock;
     private boolean finished;
     private static float hungerAccumulator = 0;
+    private static final ThreadLocal<Boolean> veinMining = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private ItemStack usedItem;
     private int numBlocksMined;
     private Point initalBlock;
@@ -188,6 +189,10 @@ public class MinerInstance {
         if (player.experience < 0) player.experience = 0;
     }
 
+    public static boolean isVeinMining() {
+        return veinMining.get();
+    }
+
     public int mineBlock(Point point) {
         return mineBlock(point.getX(), point.getY(), point.getZ());
     }
@@ -206,7 +211,13 @@ public class MinerInstance {
         if (mineAllowed(newBlock, newPoint, configurationSettings)) {
             mineSuccessful = mineSuccessful | 1;
             awaitingEntityDrop.add(newPoint);
-            boolean success = player.theItemInWorldManager.tryHarvestBlock(x, y, z);
+            veinMining.set(true);
+            boolean success;
+            try {
+                success = player.theItemInWorldManager.tryHarvestBlock(x, y, z);
+            } finally {
+                veinMining.set(false);
+            }
             numBlocksMined++;
 
             if (!player.capabilities.isCreativeMode) {
