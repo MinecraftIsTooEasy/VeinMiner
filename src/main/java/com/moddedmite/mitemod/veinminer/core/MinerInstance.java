@@ -42,6 +42,7 @@ public class MinerInstance {
     private ServerPlayer player;
     private BlockID targetBlock;
     private boolean finished;
+    private static float hungerAccumulator = 0;
     private ItemStack usedItem;
     private int numBlocksMined;
     private Point initalBlock;
@@ -152,12 +153,30 @@ public class MinerInstance {
     }
 
     private void takeHunger() {
-        float hungerMod = ((float) serverInstance.getConfigurationSettings().getHungerMultiplier()) * 0.025F;
+        float hungerMod = ((float) serverInstance.getConfigurationSettings().getHungerMultiplier()) * 0.01F;
         if (hungerMod <= 0) return;
+        // 累积小数部分，避免 int 截断导致配置不生效
+        hungerAccumulator += hungerMod;
+        int consume = (int) hungerAccumulator;
+        if (consume <= 0) return;
+        hungerAccumulator -= consume;
+
         net.minecraft.FoodStats food = player.getFoodStats();
-        // TODO: consume saturation first, then satiation
-        // Waiting on FoodStats method names (see debugFoodStats in VeinMiner.java)
-        food.addHungerServerSide(hungerMod);
+        // 先消耗饱和度，再消耗饱食度
+        int satiation = food.getSatiation();
+        if (satiation > 0) {
+            if (satiation >= consume) {
+                food.setSatiation(satiation - consume, true);
+                return;
+            }
+            food.setSatiation(0, true);
+            consume -= satiation;
+        }
+        // 饱和度耗尽后消耗饱食度
+        int nutrition = food.getNutrition();
+        if (nutrition > 0) {
+            food.setNutrition(Math.max(0, nutrition - consume), true);
+        }
     }
 
     private void takeExperience() {
@@ -165,7 +184,8 @@ public class MinerInstance {
         if (expToTakeAway == 0) {
             return;
         }
-        player.addExperience(-expToTakeAway);
+        player.experience -= expToTakeAway;
+        if (player.experience < 0) player.experience = 0;
     }
 
     public int mineBlock(Point point) {
