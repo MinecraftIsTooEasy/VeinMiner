@@ -34,14 +34,14 @@ public class VeinMinerConfigs extends SimpleConfigs {
             "veinminer.hungermodifier", 100, 0, 100);
     public static final ConfigInteger experienceMultiplier = ConfigFactory.ofInteger(
             "veinminer.expmodifier", 2, 0, Integer.MAX_VALUE);
-    public static final ConfigBoolean enableAllBlocks = ConfigFactory.ofBoolean(
-            "veinminer.override.allBlocks");
-    public static final ConfigBoolean enableAllTools = ConfigFactory.ofBoolean(
-            "veinminer.override.allTools");
+    public static final ConfigBoolean enableAllBlocks = new ConfigBoolean(
+            "veinminer.override.allBlocks", true);
+    public static final ConfigBoolean enableAllTools = new ConfigBoolean(
+            "veinminer.override.allTools", true);
     public static final ConfigEnum<PreferredModeEnum> preferredMode = ConfigFactory.ofEnum(
             "veinminer.client.preferredMode", PreferredModeEnum.PRESSED);
-    public static final ConfigBoolean showLoginMessage = ConfigFactory.ofBoolean(
-            "veinminer.client.showLoginMessage", "true");
+    public static final ConfigBoolean showLoginMessage = new ConfigBoolean(
+            "veinminer.client.showLoginMessage", true);
 
     private static final List<ConfigBase<?>> VALUES = buildValues();
 
