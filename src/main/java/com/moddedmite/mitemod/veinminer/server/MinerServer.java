@@ -10,7 +10,6 @@ import net.minecraft.EntityItem;
 import net.minecraft.EntityPlayer;
 import net.minecraft.ServerPlayer;
 
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -28,7 +27,7 @@ public class MinerServer {
     private ConfigurationSettings settings;
 
     public MinerServer(ConfigurationValues configValues) {
-        minerInstances = Collections.synchronizedSet(new HashSet<MinerInstance>());
+        minerInstances = ConcurrentHashMap.newKeySet();
         playerMinerInstances = new ConcurrentHashMap<ServerPlayer, MinerInstance>();
         clientPlayers = new HashSet<UUID>();
         players = new ConcurrentHashMap<UUID, PlayerStatus>();
@@ -58,51 +57,41 @@ public class MinerServer {
         }
         EntityItem entityItem = (EntityItem) entity;
 
-        synchronized (minerInstances) {
-            for (MinerInstance minerInstance : minerInstances) {
-                if (minerInstance.isRegistered(p)) {
-                    minerInstance.addDrop(entityItem);
-                }
+        for (MinerInstance minerInstance : minerInstances) {
+            if (minerInstance.isRegistered(p)) {
+                minerInstance.addDrop(entityItem);
             }
         }
     }
 
     public boolean awaitingDrop(Point p) {
-        synchronized (minerInstances) {
-            for (MinerInstance minerInstance : minerInstances) {
-                if (minerInstance.isRegistered(p)) {
-                    return true;
-                }
+        for (MinerInstance minerInstance : minerInstances) {
+            if (minerInstance.isRegistered(p)) {
+                return true;
             }
         }
         return false;
     }
 
     public boolean pointIsBlacklisted(Point point) {
-        synchronized (minerInstances) {
-            for (MinerInstance minerInstance : minerInstances) {
-                if (minerInstance.pointIsBlacklisted(point)) {
-                    return true;
-                }
+        for (MinerInstance minerInstance : minerInstances) {
+            if (minerInstance.pointIsBlacklisted(point)) {
+                return true;
             }
         }
         return false;
     }
 
     public void removeFromBlacklist(Point point) {
-        synchronized (minerInstances) {
-            for (MinerInstance minerInstance : minerInstances) {
-                if (minerInstance.pointIsBlacklisted(point)) {
-                    minerInstance.removeFromBlacklist(point);
-                }
+        for (MinerInstance minerInstance : minerInstances) {
+            if (minerInstance.pointIsBlacklisted(point)) {
+                minerInstance.removeFromBlacklist(point);
             }
         }
     }
 
     public void addInstance(MinerInstance ins) {
-        synchronized (minerInstances) {
-            minerInstances.add(ins);
-        }
+        minerInstances.add(ins);
         playerMinerInstances.put(ins.getPlayer(), ins);
     }
 
@@ -114,9 +103,7 @@ public class MinerServer {
     }
 
     public void removeInstance(MinerInstance ins) {
-        synchronized (minerInstances) {
-            minerInstances.remove(ins);
-        }
+        minerInstances.remove(ins);
         if (playerMinerInstances.containsKey(ins.getPlayer())) {
             playerMinerInstances.remove(ins.getPlayer());
         }
@@ -124,10 +111,8 @@ public class MinerServer {
 
     /** Process all active instances' queues. Called each server tick. */
     public void tickInstances() {
-        synchronized (minerInstances) {
-            for (MinerInstance minerInstance : minerInstances) {
-                minerInstance.processQueue();
-            }
+        for (MinerInstance minerInstance : minerInstances) {
+            minerInstance.processQueue();
         }
     }
 
